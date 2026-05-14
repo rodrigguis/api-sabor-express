@@ -1,0 +1,180 @@
+{
+	"_type": "export",
+	"__export_format": 4,
+	"__export_date": "2026-05-14T20:00:00.000Z",
+	"__export_source": "insomnia.desktop",
+	"resources": [
+		{
+			"_id": "wrk_sabor_express",
+			"_type": "workspace",
+			"name": "API Sabor Express",
+			"description": "Collection de chamadas REST para a API Sabor Express.\n\nFluxo: Registrar → Login → Usar token nos endpoints protegidos.",
+			"scope": "collection"
+		},
+		{
+			"_id": "env_base",
+			"_type": "environment",
+			"parentId": "wrk_sabor_express",
+			"name": "Local",
+			"data": {
+				"base_url": "http://localhost:8000",
+				"token": ""
+			}
+		},
+		{
+			"_id": "fld_hello",
+			"_type": "request_group",
+			"parentId": "wrk_sabor_express",
+			"name": "Hello World",
+			"description": "Endpoint público — não requer autenticação."
+		},
+		{
+			"_id": "req_hello",
+			"_type": "request",
+			"parentId": "fld_hello",
+			"name": "Hello World",
+			"method": "GET",
+			"url": "{{ _.base_url }}/api/hello",
+			"description": "Endpoint público que retorna uma mensagem de boas-vindas. Não requer autenticação.",
+			"headers": [],
+			"body": {},
+			"parameters": []
+		},
+		{
+			"_id": "fld_auth",
+			"_type": "request_group",
+			"parentId": "wrk_sabor_express",
+			"name": "Auth",
+			"description": "Endpoints de autenticação — registro e login."
+		},
+		{
+			"_id": "req_register",
+			"_type": "request",
+			"parentId": "fld_auth",
+			"name": "Registrar Usuário",
+			"method": "POST",
+			"url": "{{ _.base_url }}/auth/register",
+			"description": "Registra um novo usuário no sistema.\n\nBody (JSON):\n- username: nome do usuário\n- password: senha do usuário\n\nResposta (201): { \"username\": \"...\", \"role\": \"user\" }",
+			"headers": [
+				{
+					"name": "Content-Type",
+					"value": "application/json"
+				}
+			],
+			"body": {
+				"mimeType": "application/json",
+				"text": "{\n\t\"username\": \"usuario_teste\",\n\t\"password\": \"senha123\"\n}"
+			},
+			"parameters": []
+		},
+		{
+			"_id": "req_login",
+			"_type": "request",
+			"parentId": "fld_auth",
+			"name": "Login",
+			"method": "POST",
+			"url": "{{ _.base_url }}/auth/login",
+			"description": "Autentica o usuário e retorna um token JWT.\n\nBody (form-urlencoded):\n- username: nome do usuário\n- password: senha do usuário\n\nResposta (200): { \"access_token\": \"eyJ...\", \"token_type\": \"bearer\" }\n\nCopie o valor de access_token e cole na variável 'token' do environment para usar nos endpoints protegidos.",
+			"headers": [
+				{
+					"name": "Content-Type",
+					"value": "application/x-www-form-urlencoded"
+				}
+			],
+			"body": {
+				"mimeType": "application/x-www-form-urlencoded",
+				"params": [
+					{
+						"name": "username",
+						"value": "usuario_teste"
+					},
+					{
+						"name": "password",
+						"value": "senha123"
+					}
+				]
+			},
+			"parameters": []
+		},
+		{
+			"_id": "fld_restaurantes",
+			"_type": "request_group",
+			"parentId": "wrk_sabor_express",
+			"name": "Restaurantes",
+			"description": "Endpoints de restaurantes — requerem autenticação (Bearer token). O endpoint DELETE requer role admin."
+		},
+		{
+			"_id": "req_list_all",
+			"_type": "request",
+			"parentId": "fld_restaurantes",
+			"name": "Listar Todos os Restaurantes",
+			"method": "GET",
+			"url": "{{ _.base_url }}/api/restaurantes/",
+			"description": "Lista todos os restaurantes e seus cardápios.\n\nRequer: Token JWT no header Authorization: Bearer <token>\n\nResposta (200): { \"Dados\": [...] }",
+			"headers": [
+				{
+					"name": "Authorization",
+					"value": "Bearer {{ _.token }}"
+				}
+			],
+			"body": {},
+			"parameters": []
+		},
+		{
+			"_id": "req_search",
+			"_type": "request",
+			"parentId": "fld_restaurantes",
+			"name": "Buscar Restaurante por Nome",
+			"method": "GET",
+			"url": "{{ _.base_url }}/api/restaurantes/?restaurante=McDonald's",
+			"description": "Busca um restaurante específico pelo nome e retorna seu cardápio.\n\nRequer: Token JWT no header Authorization: Bearer <token>\n\nQuery params:\n- restaurante: nome do restaurante (ex: McDonald's)\n\nResposta (200): { \"Restaurante\": \"McDonald's\", \"Cardapio\": [...] }",
+			"headers": [
+				{
+					"name": "Authorization",
+					"value": "Bearer {{ _.token }}"
+				}
+			],
+			"body": {},
+			"parameters": [
+				{
+					"name": "restaurante",
+					"value": "McDonald's"
+				}
+			]
+		},
+		{
+			"_id": "req_delete",
+			"_type": "request",
+			"parentId": "fld_restaurantes",
+			"name": "Deletar Restaurante (Admin)",
+			"method": "DELETE",
+			"url": "{{ _.base_url }}/api/restaurantes/?restaurante=McDonald's",
+			"description": "Remove um restaurante do sistema.\n\nRequer: Token JWT de um usuário com role admin no header Authorization: Bearer <token>\n\nQuery params:\n- restaurante: nome do restaurante a ser removido\n\nResposta (200): { \"mensagem\": \"Restaurante ... removido com sucesso\", \"usuario\": \"...\" }\n\nApenas usuários com role admin podem acessar este endpoint. Usuários comuns receberão 403 Forbidden.",
+			"headers": [
+				{
+					"name": "Authorization",
+					"value": "Bearer {{ _.token }}"
+				}
+			],
+			"body": {},
+			"parameters": [
+				{
+					"name": "restaurante",
+					"value": "McDonald's"
+				}
+			]
+		},
+		{
+			"_id": "req_no_token",
+			"_type": "request",
+			"parentId": "fld_restaurantes",
+			"name": "Listar Restaurantes (Sem Token - Erro 401)",
+			"method": "GET",
+			"url": "{{ _.base_url }}/api/restaurantes/",
+			"description": "Tenta acessar a lista de restaurantes sem enviar token JWT.\n\nEsperado: 401 Unauthorized — demonstra que a rota está protegida.",
+			"headers": [],
+			"body": {},
+			"parameters": []
+		}
+	]
+}

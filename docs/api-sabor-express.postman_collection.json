@@ -1,0 +1,302 @@
+{
+	"info": {
+		"_postman_id": "sabor-express-api",
+		"name": "API Sabor Express",
+		"description": "Collection de chamadas REST para a API Sabor Express.\n\n## Fluxo de uso\n1. Registre um usuário em **Auth > Registrar Usuário**\n2. Faça login em **Auth > Login** — o token JWT será salvo automaticamente na variável `{{token}}`\n3. Use os endpoints protegidos (Restaurantes) que já enviam o token no header Authorization\n\n## Variáveis\n- `base_url`: URL base da API (padrão: `http://localhost:8000`)\n- `token`: Token JWT preenchido automaticamente após o login",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Hello World",
+			"item": [
+				{
+					"name": "Hello World",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/hello",
+							"host": ["{{base_url}}"],
+							"path": ["api", "hello"]
+						},
+						"description": "Endpoint público que retorna uma mensagem de boas-vindas. Não requer autenticação."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoint público — não requer autenticação."
+		},
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "Registrar Usuário",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Usuário registrado com sucesso', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test('Resposta contém username e role', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json).to.have.property('username');",
+									"    pm.expect(json).to.have.property('role');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"usuario_teste\",\n    \"password\": \"senha123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/register",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "register"]
+						},
+						"description": "Registra um novo usuário no sistema.\n\n**Body (JSON):**\n- `username`: nome do usuário\n- `password`: senha do usuário\n\n**Resposta (201):** `{ \"username\": \"...\", \"role\": \"user\" }`"
+					},
+					"response": []
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Login bem-sucedido', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Token JWT recebido e salvo', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json).to.have.property('access_token');",
+									"    pm.expect(json.token_type).to.eql('bearer');",
+									"    pm.collectionVariables.set('token', json.access_token);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/x-www-form-urlencoded"
+							}
+						],
+						"body": {
+							"mode": "urlencoded",
+							"urlencoded": [
+								{
+									"key": "username",
+									"value": "usuario_teste",
+									"type": "text"
+								},
+								{
+									"key": "password",
+									"value": "senha123",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/login",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "login"]
+						},
+						"description": "Autentica o usuário e retorna um token JWT.\n\n**Body (form-urlencoded):**\n- `username`: nome do usuário\n- `password`: senha do usuário\n\n**Resposta (200):** `{ \"access_token\": \"eyJ...\", \"token_type\": \"bearer\" }`\n\n> O token é salvo automaticamente na variável `{{token}}` para uso nos próximos requests."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints de autenticação — registro e login."
+		},
+		{
+			"name": "Restaurantes",
+			"item": [
+				{
+					"name": "Listar Todos os Restaurantes",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Restaurantes retornados com sucesso', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Resposta contém dados', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json).to.have.property('Dados');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/restaurantes/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "restaurantes", ""]
+						},
+						"description": "Lista todos os restaurantes e seus cardápios.\n\n**Requer:** Token JWT no header `Authorization: Bearer <token>`\n\n**Resposta (200):** `{ \"Dados\": [...] }`"
+					},
+					"response": []
+				},
+				{
+					"name": "Buscar Restaurante por Nome",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Restaurante encontrado', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Resposta contém cardápio', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json).to.have.property('Restaurante');",
+									"    pm.expect(json).to.have.property('Cardapio');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/restaurantes/?restaurante=McDonald's",
+							"host": ["{{base_url}}"],
+							"path": ["api", "restaurantes", ""],
+							"query": [
+								{
+									"key": "restaurante",
+									"value": "McDonald's"
+								}
+							]
+						},
+						"description": "Busca um restaurante específico pelo nome e retorna seu cardápio.\n\n**Requer:** Token JWT no header `Authorization: Bearer <token>`\n\n**Query params:**\n- `restaurante`: nome do restaurante (ex: `McDonald's`)\n\n**Resposta (200):** `{ \"Restaurante\": \"McDonald's\", \"Cardapio\": [...] }`"
+					},
+					"response": []
+				},
+				{
+					"name": "Deletar Restaurante (Admin)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Restaurante removido com sucesso', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Resposta contém mensagem de confirmação', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json).to.have.property('mensagem');",
+									"    pm.expect(json).to.have.property('usuario');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/restaurantes/?restaurante=McDonald's",
+							"host": ["{{base_url}}"],
+							"path": ["api", "restaurantes", ""],
+							"query": [
+								{
+									"key": "restaurante",
+									"value": "McDonald's"
+								}
+							]
+						},
+						"description": "Remove um restaurante do sistema.\n\n**Requer:** Token JWT de um usuário com role `admin` no header `Authorization: Bearer <token>`\n\n**Query params:**\n- `restaurante`: nome do restaurante a ser removido\n\n**Resposta (200):** `{ \"mensagem\": \"Restaurante ... removido com sucesso\", \"usuario\": \"...\" }`\n\n> ⚠️ Apenas usuários com role `admin` podem acessar este endpoint. Usuários comuns receberão `403 Forbidden`."
+					},
+					"response": []
+				},
+				{
+					"name": "Listar Restaurantes (Sem Token - Erro 401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Acesso negado sem token', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/restaurantes/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "restaurantes", ""]
+						},
+						"description": "Tenta acessar a lista de restaurantes sem enviar token JWT.\n\n**Esperado:** `401 Unauthorized` — demonstra que a rota está protegida."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints de restaurantes — requerem autenticação (Bearer token).\n\nO endpoint DELETE requer role `admin`."
+		}
+	]
+}
